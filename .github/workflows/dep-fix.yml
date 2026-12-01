@@ -1,0 +1,26 @@
+name: dep-fix
+on:
+  push:
+    branches: [fix/dependabot-alerts]
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Update lockfile
+        working-directory: NotBurningMap/functions
+        run: |
+          npm audit fix --package-lock-only || true
+          jq '.overrides={"protobufjs":"^7.5.0"}' package.json > p.json && mv p.json package.json
+          npm install --package-lock-only
+      - name: Commit
+        run: |
+          git config user.name "SoundGuyAiAgents"
+          git config user.email "soundguyaiagents@gmail.com"
+          git add NotBurningMap/functions/package.json NotBurningMap/functions/package-lock.json
+          git diff --cached --quiet || (git commit -m "Fix Dependabot alerts: update functions lockfile, override protobufjs" && git push)
